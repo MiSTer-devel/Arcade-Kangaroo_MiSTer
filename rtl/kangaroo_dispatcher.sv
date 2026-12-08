@@ -38,36 +38,34 @@ module kangaroo_dispatcher
     input                hs_write
 );
 
-wire rom0_cs, rom1_cs, rom2_cs, rom3_cs, rom4_cs, rom5_cs;
+// ioctl index 0: main CPU ROMs tvg_75-80, 4K each at 0000-5FFF; index 1: sound ROM tvg_81 (4K);
+// index 2: blitter ROMs tvg_83 / 85 / 84 / 86 (v0-v3), 4K each at 0000-3FFF
 wire idx0_wr = ioctl_wr & (ioctl_index == 8'd0);
-selector main_sel
-(
-    .ioctl_addr(ioctl_addr),
-    .rom0_cs(rom0_cs), .rom1_cs(rom1_cs), .rom2_cs(rom2_cs),
-    .rom3_cs(rom3_cs), .rom4_cs(rom4_cs), .rom5_cs(rom5_cs)
-);
+wire rom0_cs = (ioctl_addr < 25'h1000);
+wire rom1_cs = (ioctl_addr >= 25'h1000 && ioctl_addr < 25'h2000);
+wire rom2_cs = (ioctl_addr >= 25'h2000 && ioctl_addr < 25'h3000);
+wire rom3_cs = (ioctl_addr >= 25'h3000 && ioctl_addr < 25'h4000);
+wire rom4_cs = (ioctl_addr >= 25'h4000 && ioctl_addr < 25'h5000);
+wire rom5_cs = (ioctl_addr >= 25'h5000 && ioctl_addr < 25'h6000);
 
 wire sndrom_cs = (ioctl_index == 8'd1);
 wire idx1_wr = ioctl_wr & sndrom_cs;
 
 wire idx6_wr = ioctl_wr & (ioctl_index == 8'd6);
 
-wire blit0_cs, blit1_cs, blit2_cs, blit3_cs;
-wire idx2_wr = ioctl_wr & (ioctl_index == 8'd2);
-blit_selector blit_sel
-(
-    .ioctl_addr(ioctl_addr),
-    .blit0_cs(blit0_cs), .blit1_cs(blit1_cs),
-    .blit2_cs(blit2_cs), .blit3_cs(blit3_cs)
-);
+wire idx2_wr  = ioctl_wr & (ioctl_index == 8'd2);
+wire blit0_cs = (ioctl_addr < 25'h1000);
+wire blit1_cs = (ioctl_addr >= 25'h1000 && ioctl_addr < 25'h2000);
+wire blit2_cs = (ioctl_addr >= 25'h2000 && ioctl_addr < 25'h3000);
+wire blit3_cs = (ioctl_addr >= 25'h3000 && ioctl_addr < 25'h4000);
 
 /////////////////////////////  Shared CPU / MCU / sound chip pool  /////////////////////////////
 chip_pool_pkg::z80r_i_t z80_0_i, z80_1_i;
 chip_pool_pkg::z80r_o_t z80_0_o, z80_1_o;
 chip_pool_pkg::mb88_i_t mb88_0_i;
 chip_pool_pkg::mb88_o_t mb88_0_o;
-chip_pool_pkg::ayr_i_t  ay_0_i;
-chip_pool_pkg::ay_o_t   ay_0_o;
+chip_pool_pkg::ay8910_i_t  ay_0_i;
+chip_pool_pkg::ay8910_o_t  ay_0_o;
 
 t80sv_T80s #(.Mode(0), .T2Write(1), .IOWait(1)) z80_0
 (
@@ -97,12 +95,8 @@ mb88 mb88_0
     .rom_addr(mb88_0_o.rom_a), .rom_data(mb88_0_i.rom_d)
 );
 
-jt49_bus #(.COMP(3'b010)) ay_0
-(
-    .rst_n(ay_0_i.rst_n), .clk(clk_10m), .clk_en(ay_0_i.ce), .bdir(ay_0_i.bdir), .bc1(ay_0_i.bc1), .din(ay_0_i.din), .sel(1'b1),
-    .dout(ay_0_o.dout), .sound(ay_0_o.sound), .A(ay_0_o.a), .B(ay_0_o.b), .C(ay_0_o.c), .sample(),
-    .IOA_in(ay_0_i.ioa_in), .IOA_out(), .IOB_in(ay_0_i.iob_in), .IOB_out(ay_0_o.iob_out)
-);
+// AY-3-8910, default output curve (legacy, 1 kOhm loads), no port read callbacks
+ay8910sv_fleet #(.TYPE(0)) ay_0 (.clk(clk_10m), .i(ay_0_i), .o(ay_0_o));
 
 /////////////////////////////  Shared ROM blocks  /////////////////////////////
 
@@ -112,17 +106,17 @@ wire [10:0] mcu_prog_a, mcu_prot_a;
 wire  [7:0] rom0_d, rom1_d, rom2_d, rom3_d, rom4_d, rom5_d, blit0_d, blit1_d, blit2_d, blit3_d;
 wire  [7:0] blitrom_d, mcu_prog_d, mcu_prot_d, snd_rom_d;
 
-eprom_4k rom0 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(rom0_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(rom0_cs & idx0_wr), .WR(ioctl_wr));
-eprom_4k rom1 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(rom1_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(rom1_cs & idx0_wr), .WR(ioctl_wr));
-eprom_4k rom2 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(rom2_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(rom2_cs & idx0_wr), .WR(ioctl_wr));
-eprom_4k rom3 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(rom3_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(rom3_cs & idx0_wr), .WR(ioctl_wr));
-eprom_4k rom4 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(rom4_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(rom4_cs & idx0_wr), .WR(ioctl_wr));
-eprom_4k rom5 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(rom5_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(rom5_cs & idx0_wr), .WR(ioctl_wr));
+dpram_dc #(.widthad_a(12)) rom0 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(rom0_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & rom0_cs & idx0_wr));
+dpram_dc #(.widthad_a(12)) rom1 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(rom1_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & rom1_cs & idx0_wr));
+dpram_dc #(.widthad_a(12)) rom2 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(rom2_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & rom2_cs & idx0_wr));
+dpram_dc #(.widthad_a(12)) rom3 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(rom3_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & rom3_cs & idx0_wr));
+dpram_dc #(.widthad_a(12)) rom4 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(rom4_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & rom4_cs & idx0_wr));
+dpram_dc #(.widthad_a(12)) rom5 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(rom5_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & rom5_cs & idx0_wr));
 
-eprom_4k blit0 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(blit0_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(blit0_cs & idx2_wr), .WR(ioctl_wr));
-eprom_4k blit1 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(blit1_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(blit1_cs & idx2_wr), .WR(ioctl_wr));
-eprom_4k blit2 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(blit2_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(blit2_cs & idx2_wr), .WR(ioctl_wr));
-eprom_4k blit3 (.ADDR(rom_cpu_a), .CLK(clk_10m), .DATA(blit3_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(blit3_cs & idx2_wr), .WR(ioctl_wr));
+dpram_dc #(.widthad_a(12)) blit0 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(blit0_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & blit0_cs & idx2_wr));
+dpram_dc #(.widthad_a(12)) blit1 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(blit1_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & blit1_cs & idx2_wr));
+dpram_dc #(.widthad_a(12)) blit2 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(blit2_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & blit2_cs & idx2_wr));
+dpram_dc #(.widthad_a(12)) blit3 (.clock_a(clk_10m), .address_a(rom_cpu_a), .q_a(blit3_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(ioctl_wr & blit3_cs & idx2_wr));
 
 wire blit0_wr = blit0_cs & idx2_wr, blit1_wr = blit1_cs & idx2_wr, blit2_wr = blit2_cs & idx2_wr, blit3_wr = blit3_cs & idx2_wr;
 wire [13:0] blitrom_dl_addr = blit0_wr ? {2'b00, ioctl_addr[11:0]} :
@@ -148,7 +142,7 @@ dpram_dc #(.widthad_a(11), .width_a(8)) mcu_prot
     .clock_b(clk_10m), .address_b(ioctl_addr[10:0]), .data_b(ioctl_data), .wren_b(idx6_wr & ioctl_addr[11]), .q_b()
 );
 
-eprom_4k sndrom (.ADDR(snd_rom_a), .CLK(clk_10m), .DATA(snd_rom_d), .ADDR_DL(ioctl_addr), .CLK_DL(clk_10m), .DATA_IN(ioctl_data), .CS_DL(sndrom_cs), .WR(idx1_wr));
+dpram_dc #(.widthad_a(12)) sndrom (.clock_a(clk_10m), .address_a(snd_rom_a), .q_a(snd_rom_d), .clock_b(clk_10m), .address_b(ioctl_addr[11:0]), .data_b(ioctl_data), .wren_b(idx1_wr & sndrom_cs));
 
 /////////////////////////////  Board RAM pool  /////////////////////////////
 //   pr 0  1K   work RAM E000 (port B hiscore)

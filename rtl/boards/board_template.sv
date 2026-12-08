@@ -4,9 +4,9 @@
 //
 //  Boards never instantiate a CPU, MCU, sound chip, ROM store or board RAM. They live ONCE in the dispatcher
 //  rtl/kangaroo_dispatcher.sv: Z80s z80_0 (main) / z80_1 (sound) on z80r_* buses, MB8841 mb88_0 (mb88_*), AY-3-8910 ay_0
-//  (ayr_i_t / ay_o_t), the ROM blocks (program rom0-5 and the CPU's blitter window blit0-3 on rom_cpu_a, the blitter's
+//  (ay8910_i_t / ay8910_o_t), the ROM blocks (program rom0-5 and the CPU's blitter window blit0-3 on rom_cpu_a, the blitter's
 //  16K copy, MB8841 program + protection PROM, sound ROM; loaded by ioctl index and address through
-//  rtl/ram_rom/rom_loader.sv) and the board RAM pool: dual-port pr 0-8 (1K work RAM, 16K VRAM byte lanes x 8) and the
+//  plain dpram_dc ROM blocks in the dispatcher) and the board RAM pool: dual-port pr 0-8 (1K work RAM, 16K VRAM byte lanes x 8) and the
 //  single-port sp 0 (1K sound RAM, port A of pram_i_t).
 //  To add a board: copy this file to rtl/boards/<board>/<board>.sv, add it to files.qip + verilator/Makefile,
 //  instance it in the dispatcher, put its buses on the pools there and tie what it doesn't use to '0. A RAM bigger
@@ -23,8 +23,8 @@ module board_template
 
     output chip_pool_pkg::z80r_i_t z80_1_i,
     input  chip_pool_pkg::z80r_o_t z80_1_o,
-    output chip_pool_pkg::ayr_i_t  ay_0_i,
-    input  chip_pool_pkg::ay_o_t   ay_0_o,
+    output chip_pool_pkg::ay8910_i_t  ay_0_i,
+    input  chip_pool_pkg::ay8910_o_t   ay_0_o,
 
     output logic [11:0] snd_rom_a,      // sound ROM block read port
     input  logic  [7:0] snd_rom_d,

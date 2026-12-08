@@ -16,8 +16,8 @@ module Kangaroo_SND
 
     output chip_pool_pkg::z80r_i_t z80_1_i,
     input  chip_pool_pkg::z80r_o_t z80_1_o,
-    output chip_pool_pkg::ayr_i_t  ay_0_i,
-    input  chip_pool_pkg::ay_o_t   ay_0_o,
+    output chip_pool_pkg::ay8910_i_t  ay_0_i,
+    input  chip_pool_pkg::ay8910_o_t   ay_0_o,
     output [11:0] snd_rom_a,
     input   [7:0] snd_rom_d,
     output ram_pool_pkg::pram_i_t sp_i,
@@ -69,11 +69,11 @@ assign sndram_D = sp_o.a_q;
 wire ay_bdir = cs_ay_data | cs_ay_addr;
 wire ay_bc1  = cs_ay_addr;
 
-wire [7:0] ayA_raw, ayB_raw, ayC_raw;
-
-assign ay_0_i.rst_n = reset; assign ay_0_i.ce = cen_1m25; assign ay_0_i.bdir = ay_bdir; assign ay_0_i.bc1 = ay_bc1;
-assign ay_0_i.din = snd_Dout; assign ay_0_i.ioa_in = 8'h00; assign ay_0_i.iob_in = 8'h00;
-assign ay_Dout = ay_0_o.dout; assign ayA_raw = ay_0_o.a; assign ayB_raw = ay_0_o.b; assign ayC_raw = ay_0_o.c;
+assign ay_0_i.rst = ~reset; assign ay_0_i.ce = cen_1m25; assign ay_0_i.sel = 1'b1; assign ay_0_i.bc2 = 1'b1;
+assign ay_0_i.bdir = ay_bdir; assign ay_0_i.bc1 = ay_bc1;
+assign ay_0_i.din = snd_Dout; assign ay_0_i.ioa_in = 8'h00; assign ay_0_i.iob_in = 8'h00; assign ay_0_i.ym = 1'b0;
+assign ay_Dout = ay_0_o.dout;
+wire signed [17:0] ay_snd = $signed(ay_0_o.mix);
 
 reg n_irq = 1'b1;
 reg vblank_last = 0;
@@ -91,11 +91,17 @@ always_ff @(posedge clk_10m) begin
     end
 end
 
-wire [9:0] ay_sum = {2'b00, ayA_raw} + {2'b00, ayB_raw} + {2'b00, ayC_raw};
+// The AY's default output curve has a DC offset of -12288 on mix (all channels off): a slow DC blocker, started at that
+// level so reset does not thump. Route gain 0.50 (mix 32768 = full scale) = one bit right.
+reg  signed [32:0] ay_dc = -33'sd402653184;
+wire signed [17:0] ay_x  = ay_snd - ay_dc[32:15];
+always_ff @(posedge clk_10m) begin
+    if (!reset)         ay_dc <= -33'sd402653184;
+    else if (cen_1m25)  ay_dc <= ay_dc + 33'(ay_x);
+end
+wire signed [16:0] ay_out = 17'(ay_x >>> 1);
 
-wire signed [15:0] ay_signed = {1'b0, ay_sum, 5'd0} - 16'sd12288;
-
-assign sound_out = ay_signed;
+assign sound_out = ay_out[15:0];
 
 assign z80_1_i.reset_n = reset; assign z80_1_i.ce = cen_2m5 & ~pause; assign z80_1_i.int_n = n_irq; assign z80_1_i.nmi_n = 1'b1;
 assign z80_1_i.di = snd_Din;
