@@ -84,7 +84,7 @@ t80sv_T80s #(.Mode(0), .T2Write(1), .IOWait(1)) z80_1
 wire [3:0] mcu_r0, mcu_r1, mcu_r2, mcu_r3, mcu_ol, mcu_oh;
 assign mb88_0_o.r_out = {mcu_r3, mcu_r2, mcu_r1, mcu_r0};
 assign mb88_0_o.o     = {mcu_oh, mcu_ol};
-mb88 mb88_0
+mb88sv mb88_0
 (
     .clock(clk_10m), .ena(mb88_0_i.ena), .reset_n(mb88_0_i.reset_n), .ram_clr(1'b0),
     .r0_port_in(mb88_0_i.r_in[3:0]), .r1_port_in(mb88_0_i.r_in[7:4]), .r2_port_in(mb88_0_i.r_in[11:8]), .r3_port_in(mb88_0_i.r_in[15:12]),
