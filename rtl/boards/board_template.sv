@@ -4,14 +4,14 @@
 //
 //  Boards never instantiate a CPU, MCU, sound chip, ROM store or board RAM. They live ONCE in the dispatcher
 //  rtl/kangaroo_dispatcher.sv: Z80s z80_0 (main) / z80_1 (sound) on z80r_* buses, MB8841 mb88_0 (mb88_*), AY-3-8910 ay_0
-//  (ay8910_i_t / ay8910_o_t), the ROM blocks (program rom0-5 and the CPU's blitter window blit0-3 on rom_cpu_a, the blitter's
-//  16K copy, MB8841 program + protection PROM, sound ROM; loaded by ioctl index and address through
-//  plain dpram_dc ROM blocks in the dispatcher) and the board RAM pool: dual-port pr 0-8 (1K work RAM, 16K VRAM byte lanes x 8) and the
-//  single-port sp 0 (1K sound RAM, port A of pram_i_t).
+//  (ay8910_i_t / ay8910_o_t), the ROM blocks (all index 0, tools/gen_mra.py REGIONS: the packed store `rom` = maincpu on
+//  port A / audiocpu on port B, and the ROM_PARALLEL blocks blitrom (CPU bank window + blitter), mcu_prog, mcu_prot) and
+//  the board RAM pool: dual-port pr 0-8 (1K work RAM, 16K VRAM byte lanes x 8) and the single-port sp 0 (1K sound RAM,
+//  port A of pram_i_t).
 //  To add a board: copy this file to rtl/boards/<board>/<board>.sv, add it to files.qip + verilator/Makefile,
 //  instance it in the dispatcher, put its buses on the pools there and tie what it doesn't use to '0. A RAM bigger
-//  than its block = grow the block, never a private dpram_dc / spram. ROM images: load decode by ioctl index and
-//  address only, NEVER by a game flag. A RAM / chip that truly can't pool = "// POOL-EXCEPTION: <reason>" on its
+//  than its block = grow the block, never a private dpram_dc / spram. ROM images: load decode by index-0 address
+//  only (a new region = a REGIONS entry in tools/gen_mra.py), NEVER by a game flag. A RAM / chip that truly can't pool = "// POOL-EXCEPTION: <reason>" on its
 //  instance line + a Pool contract row (Claude/ vault note). verilator/common/pool_check.sh (POOL_MODS) enforces it.
 //============================================================================
 

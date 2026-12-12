@@ -15,7 +15,7 @@ module Kangaroo_CPU
     input   [2:0] v_center,
 
     input   [7:0] dsw0,
-    input   [4:0] in0,
+    input   [7:0] in0,              // IN0: service, start 1 / 2, coin 1 / 2, DIPs Music / Cabinet / Flip
     input   [7:0] in1,
     input   [7:0] in2,
 
@@ -37,9 +37,10 @@ module Kangaroo_CPU
     output chip_pool_pkg::mb88_i_t mb88_0_i,
     input  chip_pool_pkg::mb88_o_t mb88_0_o,
 
-    output [11:0] rom_cpu_a,
-    input   [7:0] rom0_d, rom1_d, rom2_d, rom3_d, rom4_d, rom5_d,
-    input   [7:0] blit0_d, blit1_d, blit2_d, blit3_d,
+    output [14:0] rom_main_a,       // packed store: maincpu
+    input   [7:0] rom_main_d,
+    output [13:0] blit_cpu_a,       // blitter ROM, the CPU's bank window ($C000)
+    input   [7:0] blit_cpu_d,
     output [13:0] blitrom_a,
     input   [7:0] blitrom_d,
     output [10:0] mcu_prog_a,
@@ -103,41 +104,19 @@ wire [7:0] cpu_Din =
     cs_blitbank    ? blitbank_D :
     (cs_workram & ~n_rd) ? workram_D :
     cs_dsw         ? dsw0 :
-    cs_in0         ? {3'b000, in0} :
+    cs_in0         ? in0 :
     cs_in1         ? in1 :
     cs_in2         ? in2 :
     cs_mcu         ? mcu_dout :
     8'hFF;
 
-wire [7:0] rom0_D, rom1_D, rom2_D, rom3_D, rom4_D, rom5_D;
+assign rom_main_a = cpu_A[14:0];
+assign rom_D = (cpu_A[15:12] <= 4'h5) ? rom_main_d : 8'hFF;
 
-assign rom_D = (cpu_A[15:12] == 4'h0) ? rom0_D :
-               (cpu_A[15:12] == 4'h1) ? rom1_D :
-               (cpu_A[15:12] == 4'h2) ? rom2_D :
-               (cpu_A[15:12] == 4'h3) ? rom3_D :
-               (cpu_A[15:12] == 4'h4) ? rom4_D :
-               (cpu_A[15:12] == 4'h5) ? rom5_D :
-               8'hFF;
-
-assign rom_cpu_a = cpu_A[11:0];
-assign rom0_D = rom0_d;
-assign rom1_D = rom1_d;
-assign rom2_D = rom2_d;
-assign rom3_D = rom3_d;
-assign rom4_D = rom4_d;
-assign rom5_D = rom5_d;
-
-wire [7:0] blit0_D, blit1_D, blit2_D, blit3_D;
+// bank window: blitter ROM 4K page {bank, A12} (v0 / v2 / v1 / v3 = blitter region 0x0000 / 0x1000 / 0x2000 / 0x3000)
 wire blit_bank_hi = (video_control[8] & 8'h05) == 0;
-
-assign blitbank_D = cpu_A[12] ?
-    (blit_bank_hi ? blit3_D : blit1_D) :
-    (blit_bank_hi ? blit2_D : blit0_D);
-
-assign blit0_D = blit0_d;
-assign blit1_D = blit1_d;
-assign blit2_D = blit2_d;
-assign blit3_D = blit3_d;
+assign blit_cpu_a = {blit_bank_hi, cpu_A[12], cpu_A[11:0]};
+assign blitbank_D = blit_cpu_d;
 
 assign pr_i[0].a_addr = {6'd0, cpu_A[9:0]}; assign pr_i[0].a_d = cpu_Dout; assign pr_i[0].a_we = cs_workram & ~n_wr;
 assign pr_i[0].b_addr = {6'd0, hs_address[9:0]}; assign pr_i[0].b_d = hs_data_in; assign pr_i[0].b_we = hs_write;

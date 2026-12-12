@@ -13,7 +13,7 @@
 
     <setname>fnkyfish</setname>
     <parent>fnkyfish</parent>
-    <mameversion>0270</mameversion>
+    <mameversion>0289</mameversion>
     <rbf>Kangaroo</rbf>
     <about></about>
 
@@ -22,21 +22,31 @@
     <flip>yes</flip>
 
     <players>2 (alternating)</players>
-    <joystick>4-way</joystick>
+    <joystick>8-way</joystick>
     <special_controls></special_controls>
     <num_buttons>2</num_buttons>
-    <buttons names="-,Bubbles / Tongue,Coin,Start 1P,Start 2P,Pause" default="B,Select,Start,R,L"/>
+    <buttons names="-,Bubbles / Tongue,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="B,Select,Start,R,L"/>
 
-    <switches default="00">
-        <dip bits="0"     name="Lives" ids="3,5"/>
-        <dip bits="1"     name="Cabinet" ids="Cocktail,Upright"/>
-        <dip bits="2"     name="Flip Screen" ids="Off,On"/>
-        <dip bits="3"     name="Unknown" ids="On, Off"/>
-        <dip bits="4"     name="Unknown" ids="On, Off"/>
-        <dip bits="5"     name="Unknown" ids="On, Off"/>
-        <dip bits="6"     name="Unknown" ids="On, Off"/>
-        <dip bits="7"     name="Unknown" ids="On, Off"/>
+    <switches default="02">
+        <dip name="Lives" bits="0" ids="3,5"/>
+        <dip name="Cabinet" bits="1" ids="Upright,Cocktail" values="1,0"/>
+        <dip name="Flip Screen" bits="2" ids="Off,On"/>
+        <dip name="Unknown" bits="3" ids="Off,On"/>
+        <dip name="Unknown" bits="4" ids="Off,On"/>
+        <dip name="Unknown" bits="5" ids="Off,On"/>
+        <dip name="Unknown" bits="6" ids="Off,On"/>
+        <dip name="Unknown" bits="7" ids="Off,On"/>
     </switches>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            00 90 00 00 02 00 00 00 FF FF 00 80 80 80 80 80
+            00 00 00 00 00 00 00 00 16 13 14 11 00 00 00 00
+            04 03 01 02 06 00 00 00 0C 0B 09 0A 0E 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
 
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="fnkyfish.zip">
@@ -44,36 +54,26 @@
         <part crc="71959e6b" name="tvg_65.1"/>
         <part crc="5ccf68d4" name="tvg_66.2"/>
         <part crc="938ff36f" name="tvg_67.3"/>
-	<part repeat="0x2000">FF</part>
-    </rom>
-
-    <!-- Index 1: ROM -->
-    <rom index="1" md5="none" zip="fnkyfish.zip">
+        <part repeat="0x6000">00</part>
         <part crc="d36bb2be" name="tvg_68.8"/>
-    </rom>
-
-    <!-- Index 2: ROM -->
-    <rom index="2" md5="none" zip="fnkyfish.zip">
+        <part repeat="0x5000">00</part>
         <part crc="cd532d0b" name="tvg_69.v0"/>
         <part crc="a59c9713" name="tvg_71.v2"/>
         <part crc="fd308ef1" name="tvg_70.v1"/>
         <part crc="6ae9b584" name="tvg_72.v3"/>
     </rom>
 
-	<!-- Index 3: Hiscore -->
-	<rom index="3" md5="none">
-		<part>
-		02 FA F0 80 00 FF 00 02 00 02 00 01 11 11 00 00
-		00 00 E0 30 00 09 00 00
-		</part>
-	</rom>
-	<!-- Index 4: NVRAM -->
-	<rom index="4"></rom>
-	<nvram index="4" size="9"></nvram>
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            02 F9 B8 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 E0 30 00 09 00 00
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="9"></nvram>
 
-    <!-- Index 5: Config -->
-    <rom index="5"><part>01</part></rom>
-
-    <remark>Funky Fish</remark>
-    <mratimestamp>20260412000000</mratimestamp>
+    <remark>Funky Fish (Sun Electronics)</remark>
+    <mratimestamp>20261030000000</mratimestamp>
 </misterromdescription>
